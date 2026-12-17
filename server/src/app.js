@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import categoryRoutes from "./routes/category.routes.js";
+
 const app = express();
 
 app.use(helmet());
@@ -18,6 +20,8 @@ if (process.env.NODE_ENV === "development")
 {
     app.use(morgan("dev"));
 }
+
+app.use("/api/categories", categoryRoutes);
 
 // console.log("Morgan middleware active:", process.env.NODE_ENV);
 
