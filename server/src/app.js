@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 
 import categoryRoutes from "./routes/category.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import movieRoutes from "./routes/movie.routes.js";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use(cookieParser());
 
 app.use("/api/categories", categoryRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/movies", movieRoutes);
 
 // console.log("Morgan middleware active:", process.env.NODE_ENV);
 
