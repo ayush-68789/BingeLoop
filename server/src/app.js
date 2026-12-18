@@ -2,8 +2,10 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import cookieParser from "cookie-parser";
 
 import categoryRoutes from "./routes/category.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -20,8 +22,10 @@ if (process.env.NODE_ENV === "development")
 {
     app.use(morgan("dev"));
 }
+app.use(cookieParser());
 
 app.use("/api/categories", categoryRoutes);
+app.use("/api/auth", authRoutes);
 
 // console.log("Morgan middleware active:", process.env.NODE_ENV);
 

@@ -1,20 +1,18 @@
 import express from "express";
+
 import {createCategory,getCategories,updateCategory,deleteCategory} from "../controllers/category.controller.js";
 import {createCategorySchema,updateCategorySchema} from "../validations/category.validation.js";
+import { authenticateUser , authorizeAdmin } from "../middleware/auth.middleware.js";
 import validateRequest from "../middleware/validateRequest.js";
 
 const router = express.Router();
 
-// Create a category
-router.post("/", validateRequest(createCategorySchema), createCategory);
-
-// Get all active categories
 router.get("/", getCategories);
 
-// Update a category
-router.patch("/:id", validateRequest(updateCategorySchema), updateCategory);
+router.post("/", authenticateUser, authorizeAdmin, validateRequest(createCategorySchema), createCategory);
 
-// Delete a category
-router.delete("/:id", deleteCategory);
+router.patch("/:id",authenticateUser, authorizeAdmin, validateRequest(updateCategorySchema), updateCategory);
+
+router.delete("/:id", authenticateUser, authorizeAdmin, deleteCategory);
 
 export default router;
