@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Movie from "../models/movie.model.js";
 import Category from "../models/category.model.js";
 
@@ -83,16 +84,109 @@ export const createMovie = async (req, res) => {
 };
 
 // GET ALL ACTIVE MOVIES
+
 export const getMovies = async (req, res) => {
     try {
-        const movies = await Movie.find({ isActive: true })
+        const { search, category, year, language, quality, sort, page, limit } =
+            req.query;
+
+        // Build movie filters
+        const filters = {
+            isActive: true,
+        };
+
+        // Search by movie title or description
+        if (search) {
+            filters.$text = {
+                $search: search,
+            };
+        }
+
+        // Filter by category ID
+        if (category) {
+            if (!mongoose.isValidObjectId(category)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category ID",
+                });
+            }
+
+            filters.categories = category;
+        }
+
+        // Filter by release year
+        if (year) {
+            const releaseYear = Number(year);
+
+            if (!Number.isInteger(releaseYear) || releaseYear < 1888) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid release year",
+                });
+            }
+
+            filters.releaseYear = releaseYear;
+        }
+
+        // Filter by language
+        if (language) {
+            filters.language = language;
+        }
+
+        // Filter by quality
+        if (quality) {
+            filters.quality = quality;
+        }
+
+        // Pagination
+        const currentPage = Number(page) || 1;
+        const moviesPerPage = Number(limit) || 12;
+
+        if (
+            !Number.isInteger(currentPage) ||
+            !Number.isInteger(moviesPerPage) ||
+            currentPage < 1 ||
+            moviesPerPage < 1 ||
+            moviesPerPage > 50
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid page or limit value",
+            });
+        }
+
+        const skip = (currentPage - 1) * moviesPerPage;
+
+        // Sorting
+        let sortOption = { createdAt: -1 };
+
+        if (sort === "newest") {
+            sortOption = { createdAt: -1 };
+        } else if (sort === "oldest") {
+            sortOption = { createdAt: 1 };
+        } else if (sort === "title") {
+            sortOption = { title: 1 };
+        } else if (sort === "releaseYear") {
+            sortOption = { releaseYear: -1 };
+        }
+
+        // Get total matching movies
+        const totalMovies = await Movie.countDocuments(filters);
+
+        // Get movies for current page
+        const movies = await Movie.find(filters)
             .select("-streamingLinks -downloadLinks")
             .populate("categories", "name slug")
-            .sort({ createdAt: -1 });
+            .sort(sortOption)
+            .skip(skip)
+            .limit(moviesPerPage);
 
         return res.status(200).json({
             success: true,
             count: movies.length,
+            totalMovies,
+            currentPage,
+            totalPages: Math.ceil(totalMovies / moviesPerPage),
             data: movies,
         });
     } catch (error) {
@@ -147,7 +241,6 @@ export const getMovieBySlug = async (req, res) => {
         });
     }
 };
-
 
 export const updateMovie = async (req, res) => {
     try {
