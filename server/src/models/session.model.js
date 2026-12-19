@@ -14,6 +14,13 @@ const sessionSchema = new mongoose.Schema(
             select: false,
         },
 
+        tokenType: {
+            type: String,
+            enum: ["user", "admin"],
+            default: "user",
+            required: true,
+        },
+
         expiresAt: {
             type: Date,
             required: true,
@@ -28,4 +35,4 @@ sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const Session = mongoose.model("Session", sessionSchema);
 
-export default Session ;
+export default Session;

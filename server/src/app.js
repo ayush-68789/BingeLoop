@@ -11,6 +11,8 @@ import watchlistRoutes from "./routes/watchListRoutes.js";
 import watchHistoryRoutes from "./routes/watchHistory.routes.js";
 import downloadHistoryRoutes from "./routes/downloadHistory.routes.js";
 import userProfileRoutes from "./routes/userProfile.routes.js";
+import adminAuthRoutes from "./routes/adminAuth.routes.js";
+import adminUserRoutes from "./routes/adminUser.routes.js";
 
 const app = express();
 
@@ -36,6 +38,8 @@ app.use("/api/watchlist", watchlistRoutes);
 app.use("/api/watch-history", watchHistoryRoutes);
 app.use("/api/download-history", downloadHistoryRoutes);
 app.use("/api/users/profile", userProfileRoutes);
+app.use("/api/admin/auth", adminAuthRoutes);
+app.use("/api/admin/users", adminUserRoutes);
 
 // console.log("Morgan middleware active:", process.env.NODE_ENV);
 
