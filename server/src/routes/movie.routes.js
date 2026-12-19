@@ -8,10 +8,8 @@ import {
     deleteMovie,
 } from "../controllers/movie.controller.js";
 
-import validateQuery from "../middleware/validateQuery.js";
-import { movieQuerySchema } from "../validations/movie-query.validation.js";
-
 import validateRequest from "../middleware/validateRequest.js";
+import { movieQuerySchema } from "../validations/movie-query.validation.js";
 
 import {
     createMovieSchema,
@@ -26,7 +24,7 @@ import {
 const router = express.Router();
 
 // PUBLIC ROUTES
-router.get("/", validateQuery(movieQuerySchema), getMovies);
+router.get("/", validateRequest(movieQuerySchema), getMovies);
 router.get("/:slug", getMovieBySlug);
 
 // ADMIN ROUTES
