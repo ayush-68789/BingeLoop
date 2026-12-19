@@ -5,6 +5,7 @@ import Movie from "../src/models/movie.model.js";
 import { recordEvent, trending } from "../src/services/analytics.service.js";
 import { eventSchema } from "../src/validations/analytics.validation.js";
 import { createLinkSchema, updateLinkSchema } from "../src/validations/movieLinks.validation.js";
+import { createMovieSchema } from "../src/validations/movie.validation.js";
 import { submitEvent } from "../src/controllers/analytics.controller.js";
 import { manageLinks } from "../src/controllers/movieLinks.controller.js";
 import app from "../src/app.js";
@@ -36,10 +37,26 @@ test("event validation accepts movie events and optional search movie", () => {
 });
 
 test("link validation supports creation and partial updates", () => {
-    assert.equal(createLinkSchema.validate({ provider: "Cinema", url: "https://example.com" }).value.isActive, true);
+    assert.equal(createLinkSchema.validate({ provider: "Cinema", url: "https://example.com", quality: "1080p" }).value.isActive, true);
+    assert.ok(createLinkSchema.validate({ provider: "Cinema", url: "https://example.com" }).error);
     assert.ok(createLinkSchema.validate({ provider: "Cinema" }).error);
     assert.ok(updateLinkSchema.validate({}).error);
     assert.equal(updateLinkSchema.validate({ isActive: false }).error, undefined);
+});
+
+test("movie sources retain separate quality and URL pairs", () => {
+    const result = createMovieSchema.validate({
+        title: "Example", description: "A film", poster: "https://example.com/poster.jpg",
+        releaseYear: 2025, duration: 90, language: "English", director: "Example Director",
+        categories: [id],
+        downloadLinks: [
+            { provider: "Direct", quality: "480p", url: "https://example.com/480" },
+            { provider: "Direct", quality: "720p", url: "https://example.com/720" },
+        ],
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.value.downloadLinks[0].quality, "480p");
+    assert.equal(result.value.downloadLinks[1].url, "https://example.com/720");
 });
 
 test("event recording uses movie and actor and handles repeated events", async (t) => {

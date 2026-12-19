@@ -74,7 +74,7 @@ export const getWatchHistory = async (req, res) => {
                 select: "-streamingLinks -downloadLinks",
                 populate: {
                     path: "categories",
-                    select: "name slug",
+                    select: "name",
                 },
             })
             .sort({ lastWatchedAt: -1 });

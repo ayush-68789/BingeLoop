@@ -8,6 +8,7 @@ import {
 
 import { authenticateUser } from "../middleware/auth.middleware.js";
 import validateRequest from "../middleware/validateRequest.js";
+import { passwordChangeLimiter } from "../middleware/rateLimit.middleware.js";
 
 import {
     updateProfileSchema,
@@ -28,6 +29,7 @@ router.patch("/", validateRequest(updateProfileSchema), updateUserProfile);
 // CHANGE PASSWORD
 router.patch(
     "/change-password",
+    passwordChangeLimiter,
     validateRequest(changePasswordSchema),
     changeUserPassword,
 );

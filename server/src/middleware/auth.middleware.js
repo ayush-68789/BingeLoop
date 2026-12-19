@@ -1,118 +1,98 @@
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import { getAccessSecret } from "../config/env.js";
 
-// VERIFY USER AUTHENTICATION
-export const authenticateUser = async (req, res, next) => {
+const authenticateByType = (expectedType) => async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
             return res.status(401).json({
                 success: false,
-                message: "Authentication required",
+                message:
+                    expectedType === "admin"
+                        ? "Admin authentication required"
+                        : "Authentication required",
             });
         }
 
         const accessToken = authHeader.split(" ")[1];
+        if (!accessToken) {
+            return res.status(401).json({
+                success: false,
+                message:
+                    expectedType === "admin"
+                        ? "Admin authentication required"
+                        : "Authentication required",
+            });
+        }
 
-        const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
+        const secret = getAccessSecret(expectedType);
+        const decoded = jwt.verify(accessToken, secret, {
+            algorithms: ["HS256"],
+        });
 
-        if (decoded.tokenType !== "user") {
+        if (decoded.tokenType !== expectedType) {
             return res.status(403).json({
                 success: false,
-                message: "User access required",
+                message:
+                    expectedType === "admin"
+                        ? "Admin access required"
+                        : "User access required",
             });
         }
 
         const user = await User.findById(decoded.id);
 
-        if (!user || !user.isActive || user.role !== "user") {
-            return res.status(401).json({
+        if (
+            !user ||
+            !user.isActive ||
+            user.role !== expectedType ||
+            (user.tokenVersion ?? 0) !== (decoded.tokenVersion ?? 0)
+        ) {
+            return res.status(expectedType === "admin" ? 403 : 401).json({
                 success: false,
-                message: "User account unavailable",
+                message:
+                    expectedType === "admin"
+                        ? "Admin account unavailable or unauthorized"
+                        : "User account unavailable",
             });
         }
 
         req.user = user;
-
         next();
     } catch (error) {
         if (
             error.name === "TokenExpiredError" ||
-            error.name === "JsonWebTokenError"
+            error.name === "JsonWebTokenError" ||
+            error.name === "NotBeforeError"
         ) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid or expired access token",
+                message:
+                    expectedType === "admin"
+                        ? "Invalid or expired admin access token"
+                        : "Invalid or expired access token",
             });
         }
 
-        console.error("User authentication error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
-        });
-    }
-};
-
-// VERIFY ADMIN AUTHENTICATION
-export const authenticateAdmin = async (req, res, next) => {
-    try {
-        const authHeader = req.headers.authorization;
-
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            return res.status(401).json({
-                success: false,
-                message: "Admin authentication required",
-            });
-        }
-
-        const accessToken = authHeader.split(" ")[1];
-
-        const decoded = jwt.verify(
-            accessToken,
-            process.env.JWT_ADMIN_ACCESS_SECRET,
+        console.error(
+            `${expectedType === "admin" ? "Admin" : "User"} authentication error:`,
+            error.message,
         );
 
-        if (decoded.tokenType !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin access required",
-            });
-        }
-
-        const user = await User.findById(decoded.id);
-
-        if (!user || !user.isActive || user.role !== "admin") {
-            return res.status(403).json({
-                success: false,
-                message: "Admin account unavailable or unauthorized",
-            });
-        }
-
-        req.user = user;
-
-        next();
-    } catch (error) {
-        if (
-            error.name === "TokenExpiredError" ||
-            error.name === "JsonWebTokenError"
-        ) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired admin access token",
-            });
-        }
-
-        console.error("Admin authentication error:", error);
-
         return res.status(500).json({
             success: false,
             message: "Internal server error",
         });
     }
 };
+
+// VERIFY USER AUTHENTICATION
+export const authenticateUser = authenticateByType("user");
+
+// VERIFY ADMIN AUTHENTICATION
+export const authenticateAdmin = authenticateByType("admin");
 
 // VERIFY ADMIN AUTHORIZATION
 export const authorizeAdmin = (req, res, next) => {

@@ -9,15 +9,6 @@ const categorySchema = new mongoose.Schema(
             maxlength: 80,
         },
 
-        slug: {
-            type: String,
-            required: true,
-            unique: true,
-            lowercase: true,
-            trim: true,
-            maxlength: 100,
-        },
-
         description: {
             type: String,
             default: "",

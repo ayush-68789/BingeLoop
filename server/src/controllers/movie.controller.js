@@ -7,7 +7,6 @@ export const createMovie = async (req, res) => {
     try {
         const {
             title,
-            slug,
             description,
             poster,
             backdrop,
@@ -38,7 +37,6 @@ export const createMovie = async (req, res) => {
         // Create the movie
         const movie = await Movie.create({
             title,
-            slug,
             description,
             poster,
             backdrop,
@@ -63,7 +61,7 @@ export const createMovie = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "A movie with this slug already exists",
+                message: "A movie with this title already exists",
             });
         }
 
@@ -175,8 +173,8 @@ export const getMovies = async (req, res) => {
 
         // Get movies for current page
         const movies = await Movie.find(filters)
-            .select("-streamingLinks -downloadLinks")
-            .populate("categories", "name slug")
+            .select("-streamingLinks -downloadLinks -createdBy")
+            .populate("categories", "name")
             .sort(sortOption)
             .skip(skip)
             .limit(moviesPerPage);
@@ -199,15 +197,16 @@ export const getMovies = async (req, res) => {
     }
 };
 
-// GET MOVIE BY SLUG
-export const getMovieBySlug = async (req, res) => {
+// GET MOVIE BY ID
+export const getMovieById = async (req, res) => {
     try {
-        const { slug } = req.params;
+        const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) return res.status(400).json({ success: false, message: "Invalid movie ID" });
 
         const movie = await Movie.findOne({
-            slug,
+            _id: id,
             isActive: true,
-        }).populate("categories", "name slug");
+        }).populate("categories", "name");
 
         if (!movie) {
             return res.status(404).json({
@@ -218,6 +217,7 @@ export const getMovieBySlug = async (req, res) => {
 
         // Convert the movie document into a normal JavaScript object
         const movieData = movie.toObject();
+        delete movieData.createdBy;
 
         // Only return active streaming and download links
         movieData.streamingLinks = movieData.streamingLinks.filter(
@@ -282,7 +282,6 @@ export const updateMovie = async (req, res) => {
 
         // Update only fields provided by the admin
         if (req.body.title !== undefined) movie.title = req.body.title;
-        if (req.body.slug !== undefined) movie.slug = req.body.slug;
         if (req.body.description !== undefined)
             movie.description = req.body.description;
         if (req.body.poster !== undefined) movie.poster = req.body.poster;
@@ -313,7 +312,7 @@ export const updateMovie = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "A movie with this slug already exists",
+                message: "A movie with this title already exists",
             });
         }
 

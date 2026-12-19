@@ -1,0 +1,28 @@
+.catalog-manager-heading, .catalog-manager-row, .catalog-actions { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.catalog-manager-heading { margin-bottom: 1rem; }
+.catalog-manager h2 { font-size: 1.8rem; font-weight: 650; }
+.catalog-manager h3 { font-size: 1.2rem; font-weight: 600; }
+.catalog-manager p, .catalog-manager small { color: var(--ink-secondary); font-size: .85rem; }
+.catalog-manager-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.catalog-manager-list, .catalog-manager-form { border: 1px solid var(--hairline); border-radius: 16px; padding: 1.2rem; }
+.catalog-manager-form, .catalog-manager-form label:not(.catalog-checkbox) { display: grid; gap: .5rem; }
+.catalog-manager-form { gap: 1rem; }
+.catalog-manager-form label, .catalog-manager-form legend { font-size: .9rem; }
+.catalog-manager-form input:not([type="checkbox"]), .catalog-manager-form select {
+  width: 100%; border: 1px solid var(--hairline); border-radius: 8px; background: var(--bg-alabaster); color: inherit; padding: .55rem .7rem;
+}
+.catalog-form-pair, .catalog-options { display: flex; flex-wrap: wrap; gap: .7rem; }
+.catalog-form-pair > label { flex: 1; min-width: 100px; }
+.catalog-checkbox { display: flex; align-items: center; gap: .45rem; }
+.catalog-manager-row { padding: .65rem 0; border-bottom: 1px solid var(--hairline); }
+.catalog-manager-row small { display: block; }
+.catalog-manager button { border: 1px solid var(--hairline); border-radius: 20px; padding: .4rem .8rem; cursor: pointer; }
+.catalog-manager button:disabled { opacity: .45; cursor: default; }
+.catalog-manager button.ui-btn-accent { background: var(--accent-red); color: white; }
+.catalog-actions { justify-content: flex-start; flex-wrap: wrap; }
+.catalog-search-results { max-height: 240px; overflow: auto; }
+.catalog-live-preview { border-top: 1px solid var(--hairline); padding-top: 1rem; display: grid; gap: .6rem; }
+.catalog-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: .65rem; }
+.catalog-preview-grid > div { display: grid; gap: .3rem; font-size: .8rem; }
+.catalog-preview-grid img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: var(--bg-alabaster); }
+@media (max-width: 850px) { .catalog-manager-grid { grid-template-columns: 1fr; } }

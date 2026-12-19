@@ -9,6 +9,7 @@ export const getUsersQuerySchema = Joi.object({
     role: Joi.string().valid("user", "admin"),
 
     isActive: Joi.boolean(),
+    scheduled: Joi.boolean(),
 }).unknown(false);
 
 // VALIDATE USER STATUS UPDATE

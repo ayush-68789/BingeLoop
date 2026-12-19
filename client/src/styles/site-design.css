@@ -1,0 +1,29 @@
+.public-surface[data-font="modern"] .display-font,
+.public-surface[data-font="modern"] h1,
+.public-surface[data-font="modern"] h2,
+.public-surface[data-font="modern"] h3 {
+  font-family: "Inter", Arial, sans-serif;
+}
+.public-surface[data-font="classic"] .display-font,
+.public-surface[data-font="classic"] h1,
+.public-surface[data-font="classic"] h2,
+.public-surface[data-font="classic"] h3 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.public-surface[data-corners="square"] :is(.ui-surface, .poster-card, .movie-detail-poster, .home-catalog-grid a) {
+  border-radius: 4px;
+}
+.public-surface[data-corners="rounded"] :is(.ui-surface, .poster-card, .movie-detail-poster, .home-catalog-grid a) {
+  border-radius: 26px;
+}
+.visitor-home .hero-layout-centered {
+  grid-template-columns: 1fr;
+  align-content: center;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+}
+.visitor-home .hero-layout-centered .hero-aside {
+  justify-self: center;
+  align-items: center;
+}

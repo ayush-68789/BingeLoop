@@ -1,0 +1,29 @@
+.preview-workspace { padding-bottom: 2rem; }
+.preview-workspace-heading, .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.preview-workspace-heading { margin-bottom: 1.25rem; }
+.preview-workspace-heading h2 { font-size: 1.8rem; font-weight: 650; }
+.preview-workspace-heading p { color: var(--ink-secondary); font-size: .9rem; }
+.preview-workspace-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.preview-workspace-grid.is-expanded { grid-template-columns: minmax(0, 1fr); }
+.preview-controls { border: 1px solid var(--hairline); border-radius: 16px; padding: 1.25rem; display: grid; gap: .9rem; }
+.preview-controls label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 500; }
+.preview-controls input:not([type="checkbox"]), .preview-controls textarea, .preview-controls select, .preview-toolbar select {
+  width: 100%; min-width: 0; border: 1px solid var(--hairline); border-radius: 9px; padding: .55rem .7rem; background: var(--bg-alabaster); color: inherit; font: inherit;
+}
+.preview-controls textarea { min-height: 85px; resize: vertical; }
+.preview-controls hr { border-color: var(--hairline); }
+.preview-controls h3 { font-size: 1.1rem; font-weight: 600; }
+.preview-controls button { border-radius: 24px; padding: .6rem 1rem; }
+.preview-controls .preview-check { display: flex; align-items: center; gap: .5rem; }
+.preview-category-options { display: flex; flex-wrap: wrap; gap: .6rem; }
+.preview-stage { position: sticky; top: 1rem; min-width: 0; border: 1px solid var(--hairline); border-radius: 16px; overflow: hidden; background: var(--bg-alabaster); }
+.preview-toolbar { padding: .75rem 1rem; border-bottom: 1px solid var(--hairline); font-size: .9rem; }
+.preview-toolbar select { width: auto; }
+.preview-frame-wrap { display: flex; justify-content: center; padding: .5rem; }
+.preview-frame-wrap iframe { display: block; width: 100%; height: min(75vh, 900px); min-height: 440px; border: 1px solid var(--hairline); border-radius: 8px; background: #111; }
+.preview-frame-wrap.device-tablet iframe { max-width: 768px; }
+.preview-frame-wrap.device-mobile iframe { max-width: 390px; }
+@media (max-width: 950px) {
+  .preview-workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .preview-stage { position: static; }
+}

@@ -4,6 +4,24 @@ A responsive, cinematic movie-discovery platform built with the MERN stack: Mong
 
 BingeLoop is designed to help users discover movies, browse by category, search the catalog, and access authorized streaming players and download sources. It also includes user accounts, separate watch and download histories, activity-based trending, and an administration dashboard.
 
+## Site Studio
+
+Open the admin dashboard and select **Site Studio**. Choose a public page and edit its settings beside the live preview. The preview supports desktop, tablet, and mobile widths and can be expanded. Browse links inside the preview to open a movie and edit its metadata or categories.
+
+Site Studio supports homepage copy and background video, page headings, accent colors, heading fonts, card corners, hero layout, section order, section visibility, and sakura petals. Video can be supplied by URL or uploaded from a device using the existing Cloudinary configuration. Publish site settings and movie changes separately. Movie links remain managed on the Links page.
+
+Preview changes stay in the studio until published. The preview uses a signed-out profile view and does not record viewing activity. Production hosting must serve the React application for `/__preview` and other client-side routes.
+
+## Browse sections
+
+Open **Admin Dashboard → Browse Sections** to create separate rows of movie cards on `/browse`. Choose automatic categories, manual movie selection, or both. Automatic sections include active movies matching any selected category, newest first. Set the position, movie limit, and visibility for each section. Featured can also be renamed, repositioned, or hidden.
+
+The section editor shows a live preview of matching movies before saving. Category selection happens in the editor. Browse displays each section’s heading and cards without category tabs.
+
+Catalog positions and movie positions start at 1. Use the catalog arrows or edit its position to reorder homepage sections. Set a movie’s position in the live preview to prioritize it within that catalog. Remove a movie or exclude a category to omit matching titles from that catalog. Featured supports the same controls and can be removed from the homepage and restored from Catalog Management.
+
+Changes to movie categories are reflected on the next homepage load. Deleting a catalog leaves its movies in the library.
+
 > **Project status:** Product requirements are documented. Development is planned in phases, beginning with the backend foundation. Features described here are planned unless their implementation is explicitly present in the repository.
 
 ## Contents

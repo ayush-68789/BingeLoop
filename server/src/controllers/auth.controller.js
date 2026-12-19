@@ -3,25 +3,37 @@ import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import Session from "../models/session.model.js";
+import {
+    getAccessSecret,
+    getAccessExpiresIn,
+    getRefreshExpiresDays,
+    getSaltRounds,
+    getCookieOptions,
+} from "../config/env.js";
+
+// Dummy bcrypt hash used to equalize timing when a user email is not found
+const DUMMY_PASSWORD_HASH =
+    "$2b$12$C6UzMDM.H6dfI/f/IKcEeO6V5m4h7l2U6f1Q9eQ9s9e9e9e9e9e9e";
+
+const getRefreshCookieConfig = (tokenType) =>
+    tokenType === "admin"
+        ? { cookieName: "adminRefreshToken", cookiePath: "/api/admin/auth" }
+        : { cookieName: "refreshToken", cookiePath: "/api/auth" };
 
 // GENERATE ACCESS TOKEN
 const generateAccessToken = (user, tokenType) => {
-    let secret;
-
-    if (tokenType === "admin") {
-        secret = process.env.JWT_ADMIN_ACCESS_SECRET;
-    } else {
-        secret = process.env.JWT_ACCESS_SECRET;
-    }
+    const secret = getAccessSecret(tokenType);
 
     return jwt.sign(
         {
             id: user._id,
             tokenType,
+            tokenVersion: user.tokenVersion ?? 0,
         },
         secret,
         {
-            expiresIn: process.env.JWT_ACCESS_EXPIRES_IN,
+            algorithm: "HS256",
+            expiresIn: getAccessExpiresIn(),
         },
     );
 };
@@ -38,7 +50,10 @@ const loginAccount = async (req, res, tokenType) => {
 
         const user = await User.findOne({ email }).select("+password");
 
-        if (!user) {
+        const passwordHash = user ? user.password : DUMMY_PASSWORD_HASH;
+        const isPasswordCorrect = await bcrypt.compare(password, passwordHash);
+
+        if (!user || !isPasswordCorrect) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password",
@@ -59,55 +74,40 @@ const loginAccount = async (req, res, tokenType) => {
             });
         }
 
-        const isPasswordCorrect = await bcrypt.compare(password, user.password);
-
-        if (!isPasswordCorrect) {
-            return res.status(401).json({
+        if (
+            tokenType === "admin" &&
+            process.env.ADMIN_EMAIL &&
+            user.email !== process.env.ADMIN_EMAIL.trim().toLowerCase()
+        ) {
+            return res.status(403).json({
                 success: false,
-                message: "Invalid email or password",
+                message: "You are not authorized to use this login",
             });
         }
 
         const accessToken = generateAccessToken(user, tokenType);
-
         const refreshToken = crypto.randomBytes(64).toString("hex");
-
         const refreshTokenHash = generateRefreshTokenHash(refreshToken);
 
         const expiresAt = new Date(
-            Date.now() +
-                Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) *
-                    24 *
-                    60 *
-                    60 *
-                    1000,
+            Date.now() + getRefreshExpiresDays() * 24 * 60 * 60 * 1000,
         );
 
         await Session.create({
             user: user._id,
             refreshTokenHash,
+            usedRefreshTokenHashes: [],
             tokenType,
             expiresAt,
         });
 
-        let cookieName;
-        let cookiePath;
+        const { cookieName, cookiePath } = getRefreshCookieConfig(tokenType);
 
-        if (tokenType === "admin") {
-            cookieName = "adminRefreshToken";
-            cookiePath = "/api/admin/auth";
-        } else {
-            cookieName = "refreshToken";
-            cookiePath = "/api/auth";
-        }
-
-        res.cookie(cookieName, refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            expires: expiresAt,
-            path: cookiePath,
-        });
+        res.cookie(
+            cookieName,
+            refreshToken,
+            getCookieOptions(cookiePath, expiresAt),
+        );
 
         return res.status(200).json({
             success: true,
@@ -123,7 +123,7 @@ const loginAccount = async (req, res, tokenType) => {
             },
         });
     } catch (error) {
-        console.error("Login error:", error);
+        console.error("Login error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -146,7 +146,7 @@ export const registerUser = async (req, res) => {
             });
         }
 
-        const saltRounds = Number(process.env.SALT);
+        const saltRounds = getSaltRounds();
         const salt = await bcrypt.genSalt(saltRounds);
         const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -175,7 +175,7 @@ export const registerUser = async (req, res) => {
             });
         }
 
-        console.error("Registration error:", error);
+        console.error("Registration error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -197,20 +197,10 @@ export const loginAdmin = async (req, res) => {
 // REFRESH USER OR ADMIN ACCESS TOKEN
 const refreshAccountToken = async (req, res, tokenType) => {
     try {
-        let cookieName;
-        let cookiePath;
+        const { cookieName, cookiePath } = getRefreshCookieConfig(tokenType);
+        const refreshToken = req.cookies?.[cookieName];
 
-        if (tokenType === "admin") {
-            cookieName = "adminRefreshToken";
-            cookiePath = "/api/admin/auth";
-        } else {
-            cookieName = "refreshToken";
-            cookiePath = "/api/auth";
-        }
-
-        const refreshToken = req.cookies[cookieName];
-
-        if (!refreshToken) {
+        if (!refreshToken || typeof refreshToken !== "string") {
             return res.status(401).json({
                 success: false,
                 message: "Refresh token is missing",
@@ -226,6 +216,24 @@ const refreshAccountToken = async (req, res, tokenType) => {
         }).select("+refreshTokenHash");
 
         if (!session) {
+            // Detect reuse of a previously rotated refresh token
+            const reusedSession = await Session.findOne({
+                usedRefreshTokenHashes: refreshTokenHash,
+                tokenType,
+            });
+
+            if (reusedSession) {
+                await Session.deleteMany({
+                    user: reusedSession.user,
+                    tokenType,
+                });
+                res.clearCookie(cookieName, getCookieOptions(cookiePath));
+                return res.status(401).json({
+                    success: false,
+                    message: "Refresh token reuse detected. Please log in again.",
+                });
+            }
+
             return res.status(401).json({
                 success: false,
                 message: "Invalid or expired refresh token",
@@ -236,6 +244,7 @@ const refreshAccountToken = async (req, res, tokenType) => {
 
         if (!user || !user.isActive || user.role !== tokenType) {
             await Session.findByIdAndDelete(session._id);
+            res.clearCookie(cookieName, getCookieOptions(cookiePath));
 
             return res.status(401).json({
                 success: false,
@@ -244,16 +253,10 @@ const refreshAccountToken = async (req, res, tokenType) => {
         }
 
         const newRefreshToken = crypto.randomBytes(64).toString("hex");
-
         const newRefreshTokenHash = generateRefreshTokenHash(newRefreshToken);
 
         const expiresAt = new Date(
-            Date.now() +
-                Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) *
-                    24 *
-                    60 *
-                    60 *
-                    1000,
+            Date.now() + getRefreshExpiresDays() * 24 * 60 * 60 * 1000,
         );
 
         const updatedSession = await Session.findOneAndUpdate(
@@ -264,8 +267,16 @@ const refreshAccountToken = async (req, res, tokenType) => {
                 expiresAt: { $gt: new Date() },
             },
             {
-                refreshTokenHash: newRefreshTokenHash,
-                expiresAt,
+                $set: {
+                    refreshTokenHash: newRefreshTokenHash,
+                    expiresAt,
+                },
+                $push: {
+                    usedRefreshTokenHashes: {
+                        $each: [refreshTokenHash],
+                        $slice: -20,
+                    },
+                },
             },
             {
                 new: true,
@@ -273,19 +284,19 @@ const refreshAccountToken = async (req, res, tokenType) => {
         );
 
         if (!updatedSession) {
+            await Session.deleteMany({ user: session.user, tokenType });
+            res.clearCookie(cookieName, getCookieOptions(cookiePath));
             return res.status(401).json({
                 success: false,
                 message: "Refresh token is invalid or already used",
             });
         }
 
-        res.cookie(cookieName, newRefreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            expires: expiresAt,
-            path: cookiePath,
-        });
+        res.cookie(
+            cookieName,
+            newRefreshToken,
+            getCookieOptions(cookiePath, expiresAt),
+        );
 
         const accessToken = generateAccessToken(user, tokenType);
 
@@ -297,7 +308,7 @@ const refreshAccountToken = async (req, res, tokenType) => {
             },
         });
     } catch (error) {
-        console.error("Token refresh error:", error);
+        console.error("Token refresh error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -319,20 +330,10 @@ export const refreshAdminAccessToken = async (req, res) => {
 // USER OR ADMIN LOGOUT
 const logoutAccount = async (req, res, tokenType) => {
     try {
-        let cookieName;
-        let cookiePath;
+        const { cookieName, cookiePath } = getRefreshCookieConfig(tokenType);
+        const refreshToken = req.cookies?.[cookieName];
 
-        if (tokenType === "admin") {
-            cookieName = "adminRefreshToken";
-            cookiePath = "/api/admin/auth";
-        } else {
-            cookieName = "refreshToken";
-            cookiePath = "/api/auth";
-        }
-
-        const refreshToken = req.cookies[cookieName];
-
-        if (refreshToken) {
+        if (refreshToken && typeof refreshToken === "string") {
             const refreshTokenHash = generateRefreshTokenHash(refreshToken);
 
             await Session.findOneAndDelete({
@@ -341,19 +342,14 @@ const logoutAccount = async (req, res, tokenType) => {
             });
         }
 
-        res.clearCookie(cookieName, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: cookiePath,
-        });
+        res.clearCookie(cookieName, getCookieOptions(cookiePath));
 
         return res.status(200).json({
             success: true,
             message: "Logged out successfully",
         });
     } catch (error) {
-        console.error("Logout error:", error);
+        console.error("Logout error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -385,7 +381,7 @@ export const getCurrentUser = async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Get current user error:", error);
+        console.error("Get current user error:", error.message);
 
         return res.status(500).json({
             success: false,
@@ -407,7 +403,7 @@ export const getCurrentAdmin = async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Get current admin error:", error);
+        console.error("Get current admin error:", error.message);
 
         return res.status(500).json({
             success: false,

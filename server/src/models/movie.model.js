@@ -9,15 +9,6 @@ const movieSchema = new mongoose.Schema(
             maxlength: 150,
         },
 
-        slug: {
-            type: String,
-            required: true,
-            unique: true,
-            lowercase: true,
-            trim: true,
-            maxlength: 180,
-        },
-
         description: {
             type: String,
             required: true,
@@ -97,6 +88,7 @@ const movieSchema = new mongoose.Schema(
                     required: true,
                     trim: true,
                 },
+                quality: { type: String, enum: ["480p", "720p", "1080p", "2160p"] },
                 isActive: {
                     type: Boolean,
                     default: true,
@@ -116,6 +108,7 @@ const movieSchema = new mongoose.Schema(
                     required: true,
                     trim: true,
                 },
+                quality: { type: String, enum: ["480p", "720p", "1080p", "2160p"] },
                 isActive: {
                     type: Boolean,
                     default: true,
@@ -139,7 +132,10 @@ const movieSchema = new mongoose.Schema(
     },
 );
 
-movieSchema.index({ title: "text", description: "text" });
+movieSchema.index(
+    { title: "text", description: "text" },
+    { default_language: "none", language_override: "_textIndexLanguage" },
+);
 movieSchema.index({ releaseYear: -1 });
 movieSchema.index({ categories: 1 });
 

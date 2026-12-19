@@ -1,5 +1,7 @@
 import bcrypt from "bcryptjs";
 import User from "../models/user.model.js";
+import Session from "../models/session.model.js";
+import { getSaltRounds, getCookieOptions } from "../config/env.js";
 
 // GET USER PROFILE
 export const getUserProfile = async (req, res) => {
@@ -105,11 +107,15 @@ export const changeUserPassword = async (req, res) => {
             });
         }
 
-        const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 12;
+        const saltRounds = getSaltRounds();
 
         user.password = await bcrypt.hash(newPassword, saltRounds);
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
         await user.save();
+        await Session.deleteMany({ user: user._id });
+
+        res.clearCookie("refreshToken", getCookieOptions("/api/auth"));
 
         return res.status(200).json({
             success: true,

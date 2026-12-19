@@ -7,7 +7,7 @@ import Watchlist from "../src/models/watchList.model.js";
 import WatchHistory from "../src/models/watchHistory.model.js";
 import DownloadHistory from "../src/models/downloadHistory.model.js";
 import { createCategory } from "../src/controllers/category.controller.js";
-import { getMovieBySlug } from "../src/controllers/movie.controller.js";
+import { getMovieById } from "../src/controllers/movie.controller.js";
 import { addToWatchlist } from "../src/controllers/watchList.controller.js";
 import { createWatchHistory, updateWatchProgress } from "../src/controllers/watchHistory.controller.js";
 import { createDownloadHistory } from "../src/controllers/downloadHistory.controller.js";
@@ -26,9 +26,9 @@ function response() {
 test("category creation returns the saved category", async (t) => {
     t.mock.method(Category, "create", async (data) => data);
     const res = response();
-    await createCategory({ body: { name: "Drama", slug: "drama" } }, res);
+    await createCategory({ body: { name: "Drama" } }, res);
     assert.equal(res.statusCode, 201);
-    assert.equal(res.body.data.slug, "drama");
+    assert.equal(res.body.data.name, "Drama");
 });
 
 test("movie detail returns active links", async (t) => {
@@ -39,7 +39,7 @@ test("movie detail returns active links", async (t) => {
         }) }),
     }));
     const res = response();
-    await getMovieBySlug({ params: { slug: "example" } }, res);
+    await getMovieById({ params: { id } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.data.streamingLinks.length, 1);
 });

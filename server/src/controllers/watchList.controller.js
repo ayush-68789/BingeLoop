@@ -80,7 +80,7 @@ export const getWatchlist = async (req, res) => {
                 select: "-streamingLinks -downloadLinks",
                 populate: {
                     path: "categories",
-                    select: "name slug",
+                    select: "name",
                 },
             })
             .sort({ createdAt: -1 });

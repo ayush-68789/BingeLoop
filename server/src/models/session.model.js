@@ -14,6 +14,12 @@ const sessionSchema = new mongoose.Schema(
             select: false,
         },
 
+        usedRefreshTokenHashes: {
+            type: [String],
+            default: [],
+            select: false,
+        },
+
         tokenType: {
             type: String,
             enum: ["user", "admin"],
@@ -32,6 +38,8 @@ const sessionSchema = new mongoose.Schema(
 );
 
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+sessionSchema.index({ user: 1, tokenType: 1 });
+sessionSchema.index({ usedRefreshTokenHashes: 1 });
 
 const Session = mongoose.model("Session", sessionSchema);
 

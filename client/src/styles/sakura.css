@@ -1,0 +1,27 @@
+.sakura-field { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 30; }
+.sakura-drift {
+  position: absolute; top: -8vh; left: var(--petal-left);
+  animation: sakura-fall var(--petal-duration) var(--petal-delay) linear infinite;
+  opacity: .55;
+}
+.sakura-drift i {
+  display: block; width: var(--petal-size); height: calc(var(--petal-size) * .72);
+  background: linear-gradient(135deg, #fff1f5, #e98fab 75%);
+  border-radius: 85% 15% 75% 35%;
+  box-shadow: 0 1px 3px #a7527333;
+  animation: sakura-turn 3.8s ease-in-out infinite alternate;
+}
+@keyframes sakura-fall {
+  from { transform: translate3d(0, -5vh, 0); }
+  to { transform: translate3d(12vw, 115vh, 0); }
+}
+@keyframes sakura-turn {
+  from { transform: rotate(-35deg) scaleX(.7); }
+  to { transform: rotate(220deg) scaleX(1); }
+}
+@media (max-width: 640px) {
+  .sakura-drift:nth-child(n+10) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sakura-field { display: none; }
+}

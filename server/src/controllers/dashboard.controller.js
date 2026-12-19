@@ -13,7 +13,7 @@ async function rankHistory(Model) {
         { $limit: 10 },
         { $lookup: { from: Movie.collection.name, localField: "_id", foreignField: "_id", as: "movie" } },
         { $unwind: "$movie" },
-        { $project: { _id: 0, count: 1, "movie.title": 1, "movie.slug": 1, "movie.poster": 1 } },
+        { $project: { _id: 0, count: 1, "movie.title": 1, "movie.poster": 1 } },
     ]);
 }
 
@@ -25,7 +25,7 @@ async function rankViews() {
         { $limit: 10 },
         { $lookup: { from: Movie.collection.name, localField: "_id", foreignField: "_id", as: "movie" } },
         { $unwind: "$movie" },
-        { $project: { _id: 0, count: 1, "movie.title": 1, "movie.slug": 1, "movie.poster": 1 } },
+        { $project: { _id: 0, count: 1, "movie.title": 1, "movie.poster": 1 } },
     ]);
 }
 
@@ -34,14 +34,14 @@ export async function getDashboard(req, res) {
         const [users, activeUsers, movies, activeMovies, categories, watchlistEntries,
             watchHistoryEntries, downloadHistoryEntries, recentUsers, recentMovies,
             mostWatched, mostDownloaded, newUsers, mostViewed, downloadClicks] = await Promise.all([
-            User.countDocuments(), User.countDocuments({ isActive: true }),
+            User.countDocuments({ role: "user", deletedAt: null }), User.countDocuments({ role: "user", deletedAt: null, isActive: true }),
             Movie.countDocuments(), Movie.countDocuments({ isActive: true }),
             Category.countDocuments(), Watchlist.countDocuments(), WatchHistory.countDocuments(),
             DownloadHistory.countDocuments(),
-            User.find().select("name email isActive createdAt").sort({ createdAt: -1, _id: -1 }).limit(10).lean(),
-            Movie.find().select("title slug poster isActive createdAt").sort({ createdAt: -1, _id: -1 }).limit(10).lean(),
+            User.find({ role: "user", deletedAt: null }).select("name email isActive createdAt").sort({ createdAt: -1, _id: -1 }).limit(10).lean(),
+            Movie.find().select("title poster isActive createdAt").sort({ createdAt: -1, _id: -1 }).limit(10).lean(),
             rankHistory(WatchHistory), rankHistory(DownloadHistory),
-            User.countDocuments({ createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } }),
+            User.countDocuments({ role: "user", deletedAt: null, createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } }),
             rankViews(), AnalyticsEvent.countDocuments({ type: "download" }),
         ]);
         return res.status(200).json({

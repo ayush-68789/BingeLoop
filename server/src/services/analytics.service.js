@@ -35,7 +35,7 @@ export async function trending(hours) {
         { $match: { "movie.isActive": true } },
         { $sort: { score: -1, _id: 1 } },
         { $limit: 10 },
-        { $project: { _id: 1, score: 1, title: "$movie.title", slug: "$movie.slug", poster: "$movie.poster" } },
+        { $project: { _id: 1, score: 1, title: "$movie.title", poster: "$movie.poster" } },
     ]);
     cache.set(hours, { data, expires: Date.now() + 60000 });
     return data;

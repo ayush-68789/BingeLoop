@@ -1,0 +1,59 @@
+.movie-detail-page { min-height: 100vh; background: var(--bg-alabaster); color: var(--ink-primary); }
+.movie-detail-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem clamp(1.25rem, 5vw, 5rem); border-bottom: 1px solid var(--hairline);
+}
+.movie-detail-brand { font-weight: 700; font-size: 1.3rem; }
+.movie-detail-nav a:last-child { font-size: .9rem; color: var(--ink-secondary); }
+.movie-detail-message { padding: 4rem 5%; }
+.movie-detail-hero { position: relative; overflow: hidden; background: var(--surface-white); }
+.movie-detail-backdrop, .movie-detail-hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.movie-detail-backdrop { object-fit: cover; object-position: center 25%; }
+.movie-detail-hero-shade { background: linear-gradient(90deg, var(--surface-white) 8%, transparent 90%); opacity: .92; }
+.movie-detail-hero.has-backdrop { background: #17151b; color: #fff; }
+.movie-detail-hero.has-backdrop .movie-detail-hero-shade {
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(15, 13, 19, .88) 0%, rgba(15, 13, 19, .68) 45%, rgba(15, 13, 19, .12) 100%);
+}
+.movie-detail-hero.has-backdrop .movie-detail-meta span,
+.movie-detail-hero.has-backdrop .movie-detail-tags a {
+  color: #fff;
+  background: rgba(25, 22, 30, .72);
+  border-color: rgba(255, 255, 255, .28);
+}
+.movie-detail-content, .movie-detail-body { max-width: 1200px; margin: auto; padding: clamp(1.5rem, 5vw, 4rem); }
+.movie-detail-content { position: relative; display: grid; grid-template-columns: minmax(150px, 250px) 1fr; align-items: center; gap: clamp(1.5rem, 4vw, 4rem); }
+.movie-detail-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 16px; box-shadow: 0 18px 40px #0004; }
+.movie-detail-intro h1 { font-family: 'Inter Tight', 'Inter', sans-serif; font-size: clamp(2.3rem, 5.5vw, 5rem); line-height: 1.05; letter-spacing: -.045em; font-weight: 650; }
+.movie-detail-meta, .movie-detail-tags { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.movie-detail-meta span, .movie-detail-tags a { border: 1px solid var(--hairline); border-radius: 2rem; padding: .35rem .75rem; font-size: .8rem; background: var(--surface-white); }
+.movie-detail-intro p { font-size: 1rem; line-height: 1.75; max-width: 68ch; margin-top: 1.5rem; }
+.movie-detail-body { display: grid; gap: 2rem; }
+.movie-detail-body section { border-bottom: 1px solid var(--hairline); padding-bottom: 1.75rem; }
+.movie-detail-body h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600; margin-bottom: 1rem; }
+.movie-detail-body dl div { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; margin: .6rem 0; }
+.movie-detail-body dt { color: var(--ink-secondary); }
+.movie-detail-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+.movie-detail-links a { display: flex; justify-content: space-between; gap: .75rem; border: 1px solid var(--hairline); border-radius: 12px; padding: .85rem 1rem; background: var(--surface-white); }
+.movie-detail-links a:hover { border-color: var(--accent-red); }
+@media (max-width: 640px) {
+  .movie-detail-content { grid-template-columns: 1fr; }
+  .movie-detail-poster { max-width: 180px; }
+  .movie-detail-hero.has-backdrop .movie-detail-hero-shade {
+    background: linear-gradient(180deg, rgba(15, 13, 19, .35), rgba(15, 13, 19, .88) 80%);
+  }
+}
+.movie-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.movie-editor-preview { position: sticky; top: 5rem; min-width: 0; max-height: calc(100vh - 6rem); overflow-y: auto; }
+.movie-editor-preview-label { padding: .8rem 1.25rem; border-bottom: 1px solid var(--hairline); color: var(--ink-secondary); font-size: .8rem; }
+.movie-editor-preview .movie-detail-content { grid-template-columns: minmax(75px, 110px) 1fr; gap: 1rem; padding: 1.25rem; }
+.movie-editor-preview .movie-detail-intro h1 { font-size: clamp(1.5rem, 2.5vw, 2.7rem); }
+.movie-editor-preview .movie-detail-intro p { font-size: .85rem; line-height: 1.5; margin-top: .8rem; }
+.movie-editor-preview .movie-detail-body { padding: 1.25rem; gap: 1.25rem; }
+.movie-editor-preview .movie-detail-body h2 { font-size: 1.15rem; }
+.movie-editor-preview .movie-detail-body section { padding-bottom: 1rem; }
+.movie-detail-placeholder { display: grid; place-items: center; border: 1px dashed var(--hairline); color: var(--ink-secondary); font-size: .7rem; }
+@media (max-width: 900px) {
+  .movie-editor-layout { grid-template-columns: 1fr; }
+  .movie-editor-preview { position: static; max-height: none; }
+}

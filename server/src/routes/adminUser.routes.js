@@ -5,6 +5,7 @@ import {
     getSingleUser,
     updateUserStatus,
     deleteUser,
+    purgeScheduledUser,
 } from "../controllers/adminUser.controller.js";
 
 import { authenticateAdmin } from "../middleware/auth.middleware.js";
@@ -40,5 +41,6 @@ router.patch(
 
 // DELETE USER (SOFT DELETE)
 router.delete("/:id", authenticateAdmin, deleteUser);
+router.delete("/:id/purge", authenticateAdmin, purgeScheduledUser);
 
 export default router;

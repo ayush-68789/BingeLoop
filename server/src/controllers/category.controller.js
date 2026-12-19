@@ -1,15 +1,17 @@
 import mongoose from "mongoose";
 import Category from "../models/category.model.js";
+import Movie from "../models/movie.model.js";
+import Catalog from "../models/catalog.model.js";
+import SiteSettings from "../models/siteSettings.model.js";
 
 export const createCategory = async (req, res) => {
     try {
         // SECURITY: Explicit destructuring prevents mass assignment attacks
         // (stops attackers from injecting unexpected fields like isActive or _id)
-        const { name, slug, description } = req.body;
+        const { name, description } = req.body;
 
         const category = await Category.create({
             name,
-            slug,
             description,
         });
 
@@ -32,7 +34,7 @@ export const createCategory = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "A category with this name or slug already exists",
+                message: "A category with this name already exists",
             });
         }
 
@@ -92,10 +94,6 @@ export const updateCategory = async (req, res) => {
             updateData.name = req.body.name;
         }
 
-        if (req.body.slug !== undefined) {
-            updateData.slug = req.body.slug;
-        }
-
         if (req.body.description !== undefined) {
             updateData.description = req.body.description;
         }
@@ -139,7 +137,7 @@ export const updateCategory = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "A category with this name or slug already exists",
+                message: "A category with this name already exists",
             });
         }
 
@@ -188,9 +186,16 @@ export const deleteCategory = async (req, res) => {
             });
         }
 
+        await Promise.all([
+            Movie.updateMany({ categories: id }, { $pull: { categories: id } }),
+            Catalog.updateMany({}, { $pull: { categories: id, hiddenCategories: id } }),
+            SiteSettings.updateOne({ key: "home" }, { $pull: {
+                "featuredCatalog.categories": id, "featuredCatalog.hiddenCategories": id,
+            } }),
+        ]);
         return res.status(200).json({
             success: true,
-            message: "Category deactivated successfully",
+            message: "Category deleted from active lists",
         });
     } catch (error) {
         console.error("Delete category error:", error);

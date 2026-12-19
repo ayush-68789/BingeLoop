@@ -3,7 +3,7 @@ import express from "express";
 import {
     createMovie,
     getMovies,
-    getMovieBySlug,
+    getMovieById,
     updateMovie,
     deleteMovie,
 } from "../controllers/movie.controller.js";
@@ -18,7 +18,7 @@ import {
 } from "../validations/movie.validation.js";
 
 import {
-    authenticateUser,
+    authenticateAdmin,
     authorizeAdmin,
 } from "../middleware/auth.middleware.js";
 
@@ -26,12 +26,12 @@ const router = express.Router();
 
 // PUBLIC ROUTES
 router.get("/", validateQuery(movieQuerySchema), getMovies);
-router.get("/:slug", getMovieBySlug);
+router.get("/:id", getMovieById);
 
 // ADMIN ROUTES
 router.post(
     "/",
-    authenticateUser,
+    authenticateAdmin,
     authorizeAdmin,
     validateRequest(createMovieSchema),
     createMovie,
@@ -39,12 +39,12 @@ router.post(
 
 router.patch(
     "/:id",
-    authenticateUser,
+    authenticateAdmin,
     authorizeAdmin,
     validateRequest(updateMovieSchema),
     updateMovie,
 );
 
-router.delete("/:id", authenticateUser, authorizeAdmin, deleteMovie);
+router.delete("/:id", authenticateAdmin, authorizeAdmin, deleteMovie);
 
 export default router;
