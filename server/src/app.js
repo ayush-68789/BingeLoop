@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import categoryRoutes from "./routes/category.routes.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -86,6 +88,17 @@ app.get("/api/health", (req, res) => {
         message: "BingeLoop API is running!",
     });
 });
+
+if (process.env.SERVE_CLIENT === "true") {
+    const clientDist = fileURLToPath(new URL("../../client/dist/", import.meta.url));
+    app.use(express.static(clientDist));
+    app.use((req, res, next) => {
+        if (req.method === "GET" && !req.path.startsWith("/api/") && req.accepts("html")) {
+            return res.sendFile(path.join(clientDist, "index.html"));
+        }
+        next();
+    });
+}
 
 app.use((req, res) => {
     res.status(404).json({

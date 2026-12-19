@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: bingeloop
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.16.0"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "true"
+      - key: CLIENT_URL
+        fromService:
+          name: bingeloop
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_ADMIN_ACCESS_SECRET
+        generateValue: true
+      - key: VISITOR_COOKIE_SECRET
+        generateValue: true

@@ -4,6 +4,10 @@ A responsive, cinematic movie-discovery platform built with the MERN stack: Mong
 
 BingeLoop is designed to help users discover movies, browse by category, search the catalog, and access authorized streaming players and download sources. It also includes user accounts, separate watch and download histories, activity-based trending, and an administration dashboard.
 
+## Deployment
+
+Use the root `render.yaml` Blueprint for a combined deployment, or deploy the frontend and backend as separate Node services. See [deployment instructions](docs/DEPLOYMENT.md).
+
 ## Site Studio
 
 Open the admin dashboard and select **Site Studio**. Choose a public page and edit its settings beside the live preview. The preview supports desktop, tablet, and mobile widths and can be expanded. Browse links inside the preview to open a movie and edit its metadata or categories.
