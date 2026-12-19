@@ -10,6 +10,7 @@ import movieRoutes from "./routes/movie.routes.js";
 import watchlistRoutes from "./routes/watchListRoutes.js";
 import watchHistoryRoutes from "./routes/watchHistory.routes.js";
 import downloadHistoryRoutes from "./routes/downloadHistory.routes.js";
+import userProfileRoutes from "./routes/userProfile.routes.js";
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use("/api/movies", movieRoutes);
 app.use("/api/watchlist", watchlistRoutes);
 app.use("/api/watch-history", watchHistoryRoutes);
 app.use("/api/download-history", downloadHistoryRoutes);
+app.use("/api/users/profile", userProfileRoutes);
 
 // console.log("Morgan middleware active:", process.env.NODE_ENV);
 
