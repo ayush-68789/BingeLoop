@@ -88,7 +88,7 @@ export const createMovie = async (req, res) => {
 export const getMovies = async (req, res) => {
     try {
         const { search, category, year, language, quality, sort, page, limit } =
-            req.query;
+            res.locals.validatedQuery || req.query;
 
         // Build movie filters
         const filters = {
