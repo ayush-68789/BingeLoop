@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSiteContent } from "../context/SiteContentContext.jsx";
 import CatalogModal from "../components/CatalogModal.jsx";
+import { BingeLoopLogo } from "../components/Navbar.jsx";
 import { useScrollReveal } from "../hooks/useScrollReveal.js";
 
 
@@ -95,6 +96,7 @@ export default function HomePage({ onStartWatching }) {
       <div className="page-shell">
         {/* Centered Top Navigation (No logo in nav) */}
         <header className="top-nav">
+          <div className="home-nav-logo"><BingeLoopLogo to="/" /></div>
           <nav className="nav-row" aria-label="Primary">
             <a
               href="#how-it-works"

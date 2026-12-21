@@ -26,6 +26,12 @@ For other Node hosts, use the same commands and environment variables. The front
 
 Run `npm ci` in both `server` and `client`. Start `npm run dev` in each directory. Vite forwards local API requests to the backend on port 5050.
 
+The client reads `client/.env` for local settings. Set `BACKEND_URL` to the backend origin, for example `http://localhost:5050`. Set `VITE_ADMIN_PATH` to the desired dashboard path and restart Vite after changes. The example file lists the available client settings.
+
+For a separately hosted Node frontend, set `BACKEND_URL` in the frontend hosting dashboard to the backend origin, for example `https://your-api.onrender.com`. The frontend server reads this at runtime. Keep the local `.env` out of Git.
+
+For a static Vercel deployment, `BACKEND_URL` alone does not configure routing. Configure Vercel to forward `/api/*` to the Render backend and serve `index.html` for client-side routes. The Node frontend server does not run in a static deployment.
+
 ## Checks
 
 Open `/api/health` on the frontend URL, then reload a nested route such as `/browse`. Verify login and, if configured, a media upload using the deployed application.
