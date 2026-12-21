@@ -1,8 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useId } from "react";
 import { useTheme } from "../context/ThemeContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export function BingeLoopLogo({ to = "/browse" }) {
+  const gradientId = `loopGrad-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <Link
       to={to}
@@ -19,7 +21,7 @@ export function BingeLoopLogo({ to = "/browse" }) {
       >
         <defs>
           <linearGradient
-            id="loopGrad"
+            id={gradientId}
             x1="2"
             y1="15"
             x2="62"
@@ -33,7 +35,7 @@ export function BingeLoopLogo({ to = "/browse" }) {
         </defs>
         <path
           d="M17 6C10.9249 6 6 10.0294 6 15C6 19.9706 10.9249 24 17 24C24.5 24 39.5 6 47 6C53.0751 6 58 10.0294 58 15C58 19.9706 53.0751 24 47 24C39.5 24 24.5 6 17 6Z"
-          stroke="url(#loopGrad)"
+          stroke={`url(#${gradientId})`}
           strokeWidth="5.2"
           strokeLinecap="round"
         />
@@ -50,6 +52,7 @@ export default function Navbar({
   onNavFilter,
   onWatchNow,
   showCatalogControls = true,
+  showBrowseLink = false,
 }) {
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated, logout } = useAuth();
@@ -97,6 +100,7 @@ export default function Navbar({
         )}
 
         <div className="flex items-center gap-2.5 sm:gap-3">
+          {showBrowseLink && <Link to="/browse" className="hidden sm:inline text-sm ui-muted hover:text-[#E11D2E]">Browse catalog</Link>}
           {showCatalogControls && (
             <div className="relative hidden sm:block">
               <input

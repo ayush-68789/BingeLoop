@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import Navbar from "../components/Navbar.jsx";
 import MovieDetailContent from "../components/MovieDetailContent.jsx";
 import { useSiteContent, applyMovieDraft } from "../context/SiteContentContext.jsx";
 
@@ -42,10 +43,7 @@ export default function MovieDetailPage() {
 
   return (
     <div className="movie-detail-page">
-      <header className="movie-detail-nav">
-        <Link to="/" className="movie-detail-brand">BingeLoop</Link>
-        <Link to="/browse">← Browse catalog</Link>
-      </header>
+      <Navbar showCatalogControls={false} showBrowseLink />
       {status === "loading" && <p className="movie-detail-message">Loading movie...</p>}
       {status === "error" && <p className="movie-detail-message">This movie is unavailable.</p>}
       {movie && (
