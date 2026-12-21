@@ -7,6 +7,8 @@ import MovieDetailContent from "../components/MovieDetailContent.jsx";
 import SiteAppearanceSettings from "../components/SiteAppearanceSettings.jsx";
 import PreviewWorkspace from "../components/PreviewWorkspace.jsx";
 import CatalogManager from "../components/CatalogManager.jsx";
+import { BingeLoopLogo } from "../components/Navbar.jsx";
+import { clearMovieDraft, movieDraftKey, readMovieDraft, writeMovieDraft } from "../utils/temporaryMovieDraft.js";
 
 async function apiRequest(path, { method = "GET", token, body } = {}) {
   const headers = {};
@@ -123,9 +125,11 @@ export default function AdminDashboardPage() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [editingMovieId, setEditingMovieId] = useState(null);
+  const [draftReadyKey, setDraftReadyKey] = useState(null);
 
   // Selected movie for link management
   const [selectedMovie, setSelectedMovie] = useState(null);
+  const [linkLoadError, setLinkLoadError] = useState("");
   const [editingLink, setEditingLink] = useState(null);
   const [linkForm, setLinkForm] = useState({
     kind: "streaming-links",
@@ -374,6 +378,8 @@ export default function AdminDashboardPage() {
         showNotice("success", "Movie created.");
       }
 
+      clearMovieDraft(sessionStorage, movieDraftKey(editingMovieId || "new"));
+      setDraftReadyKey(null);
       setMovieForm(EMPTY_MOVIE);
       setEditingMovieId(null);
       goTo("movies");
@@ -408,6 +414,7 @@ export default function AdminDashboardPage() {
         token: adminToken,
       });
       if (selectedMovie?._id === id) setSelectedMovie(null);
+      clearMovieDraft(sessionStorage, movieDraftKey(id));
       if (editingMovieId === id) {
         setEditingMovieId(null);
         setMovieForm(EMPTY_MOVIE);
@@ -419,36 +426,58 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const openMovieLinks = async (id) => {
-    try {
-      const res = await apiRequest(`/api/movies/${id}/link-sources`, { token: adminToken });
-      setSelectedMovie(res.data);
-      setEditingLink(null);
-    } catch (err) {
-      handleAdminError(err);
-    }
-  };
-
   useEffect(() => {
     if (!adminToken) return;
     let current = true;
+    if (activeTab !== "movie-editor") setDraftReadyKey(null);
     if (activeTab === "movie-editor") {
-      setEditingMovieId(null);
-      setPreviewSources({});
-      setMovieForm(EMPTY_MOVIE);
-      if (routeId) {
+      const key = movieDraftKey(routeId || "new");
+      const draft = readMovieDraft(sessionStorage, key);
+      setDraftReadyKey(null);
+      if (draft?.form) {
+        setEditingMovieId(routeId || null);
+        setPreviewSources(draft.previewSources || {});
+        setMovieForm(draft.form);
+        setDraftReadyKey(key);
+      } else if (routeId) {
         apiRequest(`/api/movies/${routeId}`)
-          .then((result) => { if (current) startEditMovie(result.data); })
+          .then((result) => {
+            if (current) {
+              startEditMovie(result.data);
+              setDraftReadyKey(key);
+            }
+          })
           .catch((error) => { if (current) handleAdminError(error); });
+      } else {
+        setEditingMovieId(null);
+        setPreviewSources({});
+        setMovieForm(EMPTY_MOVIE);
+        setDraftReadyKey(key);
       }
     }
     if (activeTab === "links") {
       setSelectedMovie(null);
+      setLinkLoadError("");
       setEditingLink(null);
-      if (routeId) openMovieLinks(routeId);
+      if (routeId) {
+        apiRequest(`/api/movies/${routeId}/link-sources`, { token: adminToken })
+          .then((result) => { if (current) setSelectedMovie(result.data); })
+          .catch((error) => {
+            if (current) {
+              setLinkLoadError(error.message || "Unable to load movie links.");
+              handleAdminError(error);
+            }
+          });
+      }
     }
     return () => { current = false; };
   }, [adminToken, activeTab, routeId]);
+
+  useEffect(() => {
+    const key = movieDraftKey(routeId || "new");
+    if (activeTab !== "movie-editor" || draftReadyKey !== key) return;
+    writeMovieDraft(sessionStorage, key, { form: movieForm, previewSources });
+  }, [activeTab, routeId, draftReadyKey, movieForm, previewSources]);
 
   const handleAddLink = async (e) => {
     e.preventDefault();
@@ -566,9 +595,9 @@ export default function AdminDashboardPage() {
       <div className="auth-page flex flex-col">
         <header className="fixed-navbar">
           <div className="w-full h-full px-6 sm:px-10 lg:px-14 flex items-center justify-between">
-            <span className="display-font text-xl ui-ink">
-              BingeLoop <span className="mono-index ml-2">Admin Console</span>
-            </span>
+            <div className="flex items-center gap-3">
+              <BingeLoopLogo to="/" /><span className="mono-index">Admin Console</span>
+            </div>
             <AdminThemeButton />
           </div>
         </header>
@@ -650,7 +679,7 @@ export default function AdminDashboardPage() {
       <header className="fixed-navbar">
         <div className="w-full h-full px-6 sm:px-10 lg:px-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="display-font text-xl ui-ink">BingeLoop</span>
+            <BingeLoopLogo to="/" />
             <span className="rounded-full bg-[#E11D2E]/15 text-[#E11D2E] px-3 py-1 font-mono text-[10px] uppercase tracking-wider">
               Admin Dashboard
             </span>
@@ -850,14 +879,24 @@ export default function AdminDashboardPage() {
                 <button
                     type="button"
                     onClick={() => {
-                      setEditingMovieId(null);
-                      setMovieForm(EMPTY_MOVIE);
                       goTo("movies");
                     }}
                     className="text-xs ui-muted hover:text-[#E11D2E] cursor-pointer"
                   >
                     Back to movies
                   </button>
+              </div>
+
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs ui-muted">
+                <span>Drafts are kept in this tab for up to 24 hours.</span>
+                <button type="button" className="underline" onClick={() => {
+                  if (!window.confirm("Discard this movie draft?")) return;
+                  clearMovieDraft(sessionStorage, movieDraftKey(routeId || "new"));
+                  setDraftReadyKey(null);
+                  setEditingMovieId(null);
+                  setMovieForm(EMPTY_MOVIE);
+                  goTo("movies");
+                }}>Discard draft</button>
               </div>
 
               <form onSubmit={handleSaveMovie} className="space-y-3.5 text-sm">
@@ -1036,6 +1075,7 @@ export default function AdminDashboardPage() {
             )}
             {activeTab !== "movie-editor" && (
             <div className="space-y-6">
+              {!(activeTab === "links" && routeId) && (
               <div className="ui-surface border rounded-[20px] p-6 scroll-3d">
                 <span className="mono-index">Catalog ({movies.length})</span>
                 <h2 className="display-font text-2xl ui-ink mt-1 mb-4">
@@ -1085,10 +1125,17 @@ export default function AdminDashboardPage() {
                   </div>
                 )}
               </div>
+              )}
 
-              {activeTab === "links" && selectedMovie && (
+              {activeTab === "links" && routeId && selectedMovie?._id !== routeId && (
+                <div className="ui-surface border rounded-[20px] p-6">
+                  <button type="button" className="filter-tab mb-4" onClick={() => goTo("links")}>← Back to movies</button>
+                  <p className="ui-muted" role="status">{linkLoadError || "Loading movie links..."}</p>
+                </div>
+              )}
+              {activeTab === "links" && routeId && selectedMovie?._id === routeId && (
                 <div className="ui-surface border rounded-[20px] p-6 scroll-3d">
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
                       <span className="mono-index">Links Manager</span>
                       <h3 className="display-font text-xl ui-ink">
@@ -1098,9 +1145,9 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => goTo("links")}
-                      className="text-xs ui-muted hover:text-[#E11D2E] cursor-pointer"
+                      className="filter-tab"
                     >
-                      Close
+                      ← Back to movies
                     </button>
                   </div>
 

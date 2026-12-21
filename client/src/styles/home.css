@@ -107,6 +107,13 @@
   pointer-events: none;
 }
 
+.home-nav-logo { position: absolute; left: 32px; top: 20px; pointer-events: auto; }
+.home-nav-logo a { color: var(--cream); }
+@media (max-width: 900px) {
+  .top-nav { justify-content: flex-start; padding-top: 64px; }
+  .home-nav-logo { left: 24px; top: 16px; }
+}
+
 .nav-row {
   display: flex;
   align-items: center;
